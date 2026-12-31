@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clínica Dental Sonrisa — Citas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+  <div class="max-w-5xl mx-auto py-10 px-4">
+    <!-- Encabezado -->
+    <header class="bg-sky-700 text-white rounded-2xl p-6 shadow-md mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div>
+        <h1 class="text-3xl font-bold">🦷 Clínica Dental Sonrisa</h1>
+        <p class="text-sky-100 text-sm mt-1">Sistema Odontológico en la Nube — AWS EC2 + Docker + Amazon RDS</p>
+      </div>
+      <span id="statusBadge" class="bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-full">
+        Conectado a RDS
+      </span>
+    </header>
+
+    <div class="grid md:grid-cols-3 gap-6">
+      <!-- Formulario -->
+      <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <h2 class="text-lg font-semibold mb-4 text-sky-800">Agendar nueva cita</h2>
+        <form id="citaForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium mb-1">Paciente</label>
+            <input id="paciente" type="text" required placeholder="Ej. Ana López"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Odontólogo</label>
+            <input id="odontologo" type="text" required placeholder="Ej. Dr. Morales"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Motivo</label>
+            <input id="motivo" type="text" required placeholder="Ej. Limpieza dental"
+              class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <button type="submit"
+            class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 rounded-lg transition">
+            Guardar cita
+          </button>
+          <p id="msg" class="text-sm text-center font-medium"></p>
+        </form>
+      </section>
+
+      <!-- Tabla de Citas -->
+      <section class="md:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-semibold text-sky-800">Citas registradas (Amazon RDS)</h2>
+          <button onclick="cargarCitas()" class="text-sm text-sky-600 hover:underline font-medium">
+            ↻ Actualizar
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 text-sm">
+                <th class="py-2 pr-3">ID</th>
+                <th class="py-2 pr-3">Paciente</th>
+                <th class="py-2 pr-3">Odontólogo</th>
+                <th class="py-2 pr-3">Motivo</th>
+                <th class="py-2">Fecha</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCitas" class="divide-y divide-slate-100 text-sm">
+              <tr><td colspan="5" class="py-6 text-center text-slate-400">Cargando citas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = '/api/citas';
+
+    async function cargarCitas() {
+      const tbody = document.getElementById('tablaCitas');
+      try {
+        const res = await fetch(API_URL);
+        const citas = await res.json();
+        if (!citas.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">No hay citas registradas.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = citas.map(c => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 pr-3 font-semibold text-sky-700">#${c.id}</td>
+            <td class="py-3 pr-3 font-medium">${c.paciente}</td>
+            <td class="py-3 pr-3">${c.odontologo}</td>
+            <td class="py-3 pr-3">${c.motivo}</td>
+            <td class="py-3 text-slate-500">${new Date(c.fecha).toLocaleString('es-EC')}</td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-red-500">Error al conectar con la API (revisa CORS o el puerto 3000).</td></tr>';
+      }
+    }
+
+    document.getElementById('citaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      const body = {
+        paciente: document.getElementById('paciente').value,
+        odontologo: document.getElementById('odontologo').value,
+        motivo: document.getElementById('motivo').value
+      };
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (res.ok) {
+          msg.className = 'text-sm text-center font-medium text-emerald-600';
+          msg.textContent = '✓ Cita guardada en RDS';
+          e.target.reset();
+          cargarCitas();
+        } else {
+          throw new Error();
+        }
+      } catch {
+        msg.className = 'text-sm text-center font-medium text-red-600';
+        msg.textContent = '✗ No se pudo guardar la cita';
+      }
+    });
+
+    cargarCitas();
+  </script>
+</body>
+</html>
