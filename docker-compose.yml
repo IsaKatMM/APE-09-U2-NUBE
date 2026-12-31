@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: odonto_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - odonto_net
+
+  api:
+    image: odonto-api:multistage
+    container_name: odonto_api
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      APP_NAME: ${APP_NAME}
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+    ports:
+      - "${APP_PORT}:3000"
+    networks:
+      - odonto_net
+
+volumes:
+  pgdata:
+    driver: local
+
+networks:
+  odonto_net:
+    driver: bridge

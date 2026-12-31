@@ -1,0 +1,18 @@
+{
+  "name": "sistema-odontologico-api",
+  "version": "1.0.0",
+  "description": "API REST minimalista de gestion de citas odontologicas",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "mkdir -p dist && cp src/index.js dist/index.js",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.11.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.0",
+    "eslint": "^9.0.0"
+  }
+}
